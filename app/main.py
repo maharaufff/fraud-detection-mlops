@@ -1,18 +1,12 @@
 from fastapi import FastAPI
 
+from app.api.routes import router
+from app.core.config import APP_NAME, VERSION
+
 app = FastAPI(
-    title="Fraud Detection API",
-    version="1.0.0"
+    title=APP_NAME,
+    version=VERSION,
+    description="Machine Learning Fraud Detection System"
 )
 
-@app.get("/")
-def root():
-    return {
-        "message": "Fraud Detection API Running"
-    }
-
-@app.get("/health")
-def health():
-    return {
-        "status": "healthy"
-    }
+app.include_router(router)
