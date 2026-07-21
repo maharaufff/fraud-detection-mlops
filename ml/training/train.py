@@ -1,25 +1,22 @@
 from pathlib import Path
 
 import joblib
-from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ml.config.settings import MODEL_DIR, MODEL_NAME
+from ml.config.settings import MODEL_DIR
 from ml.preprocessing.preprocess import (
     load_dataset,
     split_features_target,
     split_dataset,
 )
+from ml.training.models import random_forest
 
 
-def train_model():
-    """
-    Train a Logistic Regression model using a Scikit-learn Pipeline.
-    """
+def train_best_model():
 
     print("=" * 60)
-    print("Loading Dataset")
+    print("Training Production Model")
     print("=" * 60)
 
     df = load_dataset()
@@ -29,29 +26,25 @@ def train_model():
     X_train, X_test, y_train, y_test = split_dataset(X, y)
 
     pipeline = Pipeline([
-        ("scaler", StandardScaler()),
-        ("classifier", LogisticRegression(
-            max_iter=1000,
-            class_weight="balanced",
-            random_state=42
-        ))
+        ("classifier", random_forest())
     ])
-
-    print("\nTraining model...")
 
     pipeline.fit(X_train, y_train)
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-    model_path = MODEL_DIR / MODEL_NAME
+    joblib.dump(
+        pipeline,
+        MODEL_DIR / "random_forest.joblib"
+    )
 
-    joblib.dump(pipeline, model_path)
+    joblib.dump(
+        pipeline,
+        MODEL_DIR / "best_model.joblib"
+    )
 
-    print("\nModel Saved Successfully!")
-    print(f"Location: {model_path}")
-
-    return pipeline, X_test, y_test
+    print("\nProduction model saved successfully.")
 
 
 if __name__ == "__main__":
-    train_model()
+    train_best_model()
