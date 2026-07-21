@@ -1,32 +1,57 @@
-import pandas as pd
-from sklearn.model_selection import train_test_split
+from pathlib import Path
+
+import joblib
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
-
-df = pd.read_csv("data/creditcard.csv")
-
-X = df.drop("Class", axis=1)
-y = df["Class"]
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.2,
-    random_state=42,
-    stratify=y
+from ml.config.settings import MODEL_DIR, MODEL_NAME
+from ml.preprocessing.preprocess import (
+    load_dataset,
+    split_features_target,
+    split_dataset,
 )
 
-model = LogisticRegression(
-    max_iter=1000,
-    class_weight="balanced"
-)
 
-model.fit(X_train, y_train)
+def train_model():
+    """
+    Train a Logistic Regression model using a Scikit-learn Pipeline.
+    """
 
-predictions = model.predict(X_test)
+    print("=" * 60)
+    print("Loading Dataset")
+    print("=" * 60)
 
-print(classification_report(
-    y_test,
-    predictions
-))
+    df = load_dataset()
+
+    X, y = split_features_target(df)
+
+    X_train, X_test, y_train, y_test = split_dataset(X, y)
+
+    pipeline = Pipeline([
+        ("scaler", StandardScaler()),
+        ("classifier", LogisticRegression(
+            max_iter=1000,
+            class_weight="balanced",
+            random_state=42
+        ))
+    ])
+
+    print("\nTraining model...")
+
+    pipeline.fit(X_train, y_train)
+
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+
+    model_path = MODEL_DIR / MODEL_NAME
+
+    joblib.dump(pipeline, model_path)
+
+    print("\nModel Saved Successfully!")
+    print(f"Location: {model_path}")
+
+    return pipeline, X_test, y_test
+
+
+if __name__ == "__main__":
+    train_model()
